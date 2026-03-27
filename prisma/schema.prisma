@@ -1,0 +1,80 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url and directUrl are now handled in prisma.config.ts
+}
+
+model Car {
+  id       BigInt    @id @default(autoincrement())
+  make     String
+  model    String
+  year     Int
+  vin      String    @unique
+  failures Failure[]
+  parts    Part[]
+
+  @@map("cars")
+}
+
+model Failure {
+  id             BigInt          @id @default(autoincrement())
+  carId          BigInt          @map("car_id")
+  description    String
+  dateReported   DateTime        @map("date_reported") @db.Date
+  car            Car             @relation(fields: [carId], references: [id])
+  repairAttempts RepairAttempt[]
+
+  @@map("failures")
+}
+
+model RepairAttempt {
+  id                 BigInt   @id @default(autoincrement())
+  failureId          BigInt   @map("failure_id")
+  attemptDescription String   @map("attempt_description")
+  dateAttempted      DateTime @map("date_attempted") @db.Date
+  successful         Boolean
+  failure            Failure  @relation(fields: [failureId], references: [id])
+
+  @@map("repairattempts")
+}
+
+model Part {
+  id                    BigInt            @id @default(autoincrement())
+  name                  String
+  carId                 BigInt            @map("car_id")
+  purchaseDate          DateTime          @map("purchase_date") @db.Date
+  replacementDueDate    DateTime?         @map("replacement_due_date") @db.Date
+  replacementDueMileage Int?              @map("replacement_due_mileage")
+  car                   Car               @relation(fields: [carId], references: [id])
+  replacements          PartReplacement[]
+  repairs               PartRepair[]
+
+  @@map("parts")
+}
+
+model PartReplacement {
+  id                   BigInt   @id @default(autoincrement())
+  partId               BigInt   @map("part_id")
+  replacementDate      DateTime @map("replacement_date") @db.Date
+  mileageAtReplacement Int      @map("mileage_at_replacement")
+  part                 Part     @relation(fields: [partId], references: [id])
+
+  @@map("partreplacements")
+}
+
+model PartRepair {
+  id                BigInt   @id @default(autoincrement())
+  partId            BigInt   @map("part_id")
+  repairDate        DateTime @map("repair_date") @db.Date
+  repairDescription String   @map("repair_description")
+  part              Part     @relation(fields: [partId], references: [id])
+
+  @@map("partrepairs")
+}
+
+}
